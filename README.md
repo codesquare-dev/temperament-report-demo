@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 유아동 기질검사 결과지 자동 생성 데모
 
-## Getting Started
+심리검사 채점·결과지 자동화 파이프라인의 핵심 구간을 시연하는 **포트폴리오 데모**입니다.
 
-First, run the development server:
+구글 폼 응답 수집 → 데이터 검증 → 채점 엔진(가중치·역채점, 규준표 매핑, T점수·백분위 환산, 유형 판별) → A4 결과지 렌더링 → PDF 저장까지의 흐름 중, 채점 엔진과 결과지 렌더링을 브라우저에서 실제로 동작하는 형태로 구현했습니다.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+> 검사명·문항·6개 하위 요인·규준표·8가지 동물 유형은 모두 실존 검사와 무관한 **가상 데이터**이며, 어떠한 심리학적 해석 근거도 갖지 않습니다.
+
+## 주요 기능
+
+### 1. 자동화 흐름 소개 (`/`)
+- 구글 폼 → 데이터 검증 → 채점 엔진 → PDF 생성 → 이메일 발송 5단계 파이프라인 다이어그램
+- 단계별 구현 방식과 실제 납품 기준 기술 스택 설명
+
+### 2. 샘플 결과지 (`/report`)
+- 가상 아동의 응답으로 자동 생성되는 **A4 2페이지 결과지** 레이아웃
+- 6개 하위 요인 T점수 프로파일 차트 (외부 라이브러리 없는 순수 SVG — 벡터 품질 그대로 PDF에 출력)
+- 원점수·T점수·백분위 점수표, 동물 유형 카드, 요인별 해석·양육 가이드
+- `@media print` CSS + "결과지 PDF 저장" 버튼으로 브라우저에서 바로 A4 PDF 저장
+- 실제 납품 시에는 동일한 HTML을 Puppeteer 서버 렌더링으로 배치 생성하는 구조
+
+### 3. 채점 엔진 인터랙션 (`/engine`)
+- 24문항 응답 슬라이더를 움직이면 T점수·백분위·동물 유형이 **실시간 재계산**
+- 문항별 가중치(×0.8/×1.2)와 역채점 문항이 실제로 반영되는 것을 배지로 확인 가능
+- 연령(만 3~4/5~6/7~8세)·성별 규준표 전환 — 같은 응답이라도 규준에 따라 T점수가 달라짐
+- 현재 응답 그대로 결과지 페이지로 넘겨 A4 결과지 생성
+
+## 채점 파이프라인
+
+```
+응답 검증 (누락·범위 오류)
+  → 역채점 (v → 6 − v)
+  → 문항 가중치 적용 → 요인별 가중 원점수
+  → 연령×성별 규준표 조회 (mean, sd)
+  → T점수 = 50 + 10 × (원점수 − mean) / sd
+  → 백분위 = 표준정규분포 누적확률
+  → 동물 유형 = 8개 프로토타입 프로파일과의 유클리드 거리 최소값
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+채점 로직 전체가 순수 함수(`lib/scoring.ts`)라서, 실제 프로젝트에서는 기존 수작업 채점 결과와 자동 채점 결과를 전건 대조하는 방식의 검증을 인수 기준으로 적용할 수 있습니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 데이터 구조
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+실제 서비스의 데이터 구조가 드러나도록 mock 데이터를 코드와 분리했습니다.
 
-## Learn More
+| 파일 | 내용 |
+| --- | --- |
+| `lib/types.ts` | 도메인 타입 (문항, 규준표, 요인 점수, 유형, 검사자 레코드) |
+| `lib/mock/questions.ts` | 24문항 — 요인 매핑, 가중치, 역채점 플래그 |
+| `lib/mock/norms.ts` | 연령×성별 규준표 (요인별 mean/sd) |
+| `lib/mock/factors.ts` | 6개 하위 요인 정의 + 수준별 해석·양육 문구 |
+| `lib/mock/animals.ts` | 8가지 동물 유형 + 프로토타입 T점수 프로파일 |
+| `lib/mock/sample-child.ts` | 샘플 검사자 레코드 (구글 폼 응답 1행에 해당) |
+| `lib/scoring.ts` | 채점 엔진 (순수 함수) |
 
-To learn more about Next.js, take a look at the following resources:
+실제 납품 시 규준표·해석 문구는 구글 시트 또는 DB로 옮겨, 개발자 없이도 내용을 수정할 수 있는 운영 구조를 권장합니다.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 기술 스택
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Next.js (App Router) + TypeScript
+- Tailwind CSS v4
+- 차트: 순수 SVG (외부 차트 라이브러리 없음)
+- PDF: `@media print` CSS (데모) / Puppeteer 서버 렌더링 (실제 납품 기준)
 
-## Deploy on Vercel
+## 로컬 실행
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm install
+npm run dev
+# http://localhost:3000
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+프로덕션 빌드:
+
+```bash
+npm run build
+npm start
+```

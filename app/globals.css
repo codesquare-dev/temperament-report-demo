@@ -1,26 +1,81 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --font-sans: var(--font-noto-kr), "Apple SD Gothic Neo", "Malgun Gothic",
+    sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* 브랜드 컬러 시스템 — 신뢰(딥 틸) + 유아동의 따뜻함(앰버) */
+  --color-brand-50: #f0fbfa;
+  --color-brand-100: #d3f3f1;
+  --color-brand-200: #a8e6e3;
+  --color-brand-300: #71d1cf;
+  --color-brand-500: #1f9e9a;
+  --color-brand-600: #157f7d;
+  --color-brand-700: #136564;
+  --color-brand-800: #135051;
+  --color-brand-900: #124343;
+  --color-brand-950: #052626;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-sun-100: #fef3d8;
+  --color-sun-200: #fce3a8;
+  --color-sun-400: #f5b73d;
+  --color-sun-500: #ef9f1c;
+  --color-sun-600: #d97c0e;
+
+  --color-paper: #faf8f4;
+  --color-ink: #21313a;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── A4 결과지 시트 ───────────────────────────────── */
+.a4-sheet {
+  width: 210mm;
+  max-width: 100%;
+  min-height: 297mm;
+  margin-inline: auto;
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgb(18 67 67 / 0.08),
+    0 12px 40px -12px rgb(18 67 67 / 0.25);
+}
+
+@media (max-width: 820px) {
+  .a4-sheet {
+    min-height: auto;
+  }
+}
+
+/* ── 인쇄(PDF 저장) 전용 스타일 ────────────────────── */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .a4-sheet {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    box-shadow: none;
+    break-after: page;
+  }
+  .a4-sheet:last-of-type {
+    break-after: auto;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
